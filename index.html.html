@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>강아지똥 동극 무대</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --primary-color: #7A533E; 
+            --secondary-color: #E9C46A; 
+            --accent-color: #F4A261; 
+            --bg-color: #FDF6E3; 
+            --card-bg: #FFFDF7;
+            --border-color: #D4A373;
+        }
+
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            color: var(--primary-color);
+            background-image: radial-gradient(#E9C46A 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: #FFFDF7;
+            text-align: center;
+            padding: 20px;
+            font-size: 26px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border-bottom: 5px solid var(--secondary-color);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        /* 탭 메뉴 스타일 */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background-color: var(--card-bg);
+            border: 3px solid var(--border-color);
+            color: var(--primary-color);
+            padding: 10px 18px;
+            font-size: 18px;
+            font-family: 'Jua', sans-serif;
+            border-radius: 20px 20px 0 0;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 -3px 5px rgba(0,0,0,0.05);
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background-color: var(--secondary-color);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            transform: translateY(-5px);
+        }
+
+        .tab-content {
+            display: none;
+            background-color: var(--card-bg);
+            border: 4px solid var(--border-color);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .role-card {
+            background-color: white;
+            border: 3px dashed var(--border-color);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .role-icon {
+            font-size: 60px;
+            background-color: var(--bg-color);
+            width: 100px;
+            height: 100px;
+            line-height: 100px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            border: 3px solid var(--secondary-color);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .role-title {
+            font-size: 24px;
+            margin: 10px 0;
+            color: var(--primary-color);
+        }
+
+        .actor-input {
+            width: 80%;
+            padding: 10px;
+            font-size: 18px;
+            font-family: 'Jua', sans-serif;
+            border: 2px solid #ccc;
+            border-radius: 10px;
+            text-align: center;
+            outline: none;
+        }
+
+        .actor-badge {
+            display: inline-block;
+            background-color: var(--accent-color);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 18px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* 2번 탭: 공책 느낌의 대사 입력칸 */
+        .script-container {
+            margin-top: 15px;
+            text-align: left;
+        }
+
+        .script-textarea {
+            width: 90%;
+            min-height: 30px;
+            padding: 8px 10px;
+            font-size: 18px;
+            font-family: 'Jua', sans-serif;
+            border: 1px solid var(--secondary-color);
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background-color: #fffaf0;
+            background-image: linear-gradient(transparent 90%, #f4a26140 10%);
+            background-size: 100% 30px;
+            line-height: 30px;
+            color: #444;
+            outline: none;
+            cursor: text;
+        }
+
+        .script-textarea:focus {
+            border: 2px solid var(--accent-color);
+            background-color: #fff;
+        }
+        
+        .script-textarea[contenteditable]:empty::before {
+            content: "여기에 대사를 입력하세요...";
+            color: #aaa;
+        }
+
+        /* 3번 탭: 대본 실전실 (드래그 앤 드롭) 아이템 스타일 */
+        .action-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .action-line-item {
+            display: flex;
+            align-items: center;
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            padding: 10px;
+            gap: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .action-line-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .action-line-item.over {
+            border: 2px dashed var(--accent-color);
+            background: #fdf8f5;
+        }
+
+        .action-line-profile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 70px;
+        }
+
+        .action-line-profile .role-icon {
+            width: 40px; height: 40px; line-height: 40px; font-size: 24px;
+            margin: 0; border-width: 2px;
+        }
+        
+        .action-line-profile .actor-badge {
+            font-size: 13px; padding: 2px 6px; margin: 5px 0 0 0;
+        }
+
+        .action-line-text {
+            flex-grow: 1;
+            margin-bottom: 0; /* Override default margin */
+        }
+
+        .drag-notice {
+            font-size: 16px;
+            color: #888;
+            margin-bottom: 15px;
+            text-align: center;
+            background-color: #fcf3e8;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .drag-icon {
+            font-size: 24px;
+            cursor: grab;
+            user-select: none;
+        }
+        .drag-icon:active { cursor: grabbing; }
+
+        /* 버튼 모음 */
+        .btn-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            font-family: 'Jua', sans-serif;
+            font-size: 18px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            color: white;
+            transition: 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .btn-add { background-color: var(--secondary-color); color: var(--primary-color); padding: 5px 15px; font-size: 16px; margin-top: 5px; }
+        .btn-add:hover { background-color: #e3b850; }
+        
+        .btn-print { background-color: #3498db; margin-bottom: 20px;}
+        .btn-print:hover { background-color: #2980b9; }
+
+        .btn-upload { background-color: var(--secondary-color); color: var(--primary-color); border: 2px solid var(--primary-color); }
+        .btn-upload:hover { background-color: #e3b850; }
+        
+        .btn-camera { background-color: #9b59b6; }
+        .btn-record { background-color: #e74c3c; display: none; }
+        .btn-stop { background-color: #7f8c8d; display: none; }
+        .btn-download { background-color: #2ecc71; display: none; }
+
+        .canvas-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            border: 8px solid var(--primary-color);
+            border-radius: 15px;
+            overflow: hidden;
+            background-color: #000;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        #webcam { display: none; }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            font-size: 100px;
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        
+        .section-desc {
+            text-align: center;
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #555;
+        }
+
+        #status-msg {
+            text-align: center;
+            font-size: 18px;
+            color: #e74c3c;
+            margin-bottom: 15px;
+            font-weight: bold;
+            min-height: 25px;
+        }
+
+        /* 완벽한 인쇄용 CSS (현재 활성화된 탭만 깔끔하게 출력) */
+        @media print {
+            body { background: white; background-image: none; color: black; }
+            body * { visibility: hidden; }
+            
+            /* 활성화된 탭 내용만 화면 전체에 표시 */
+            .tab-content.active, .tab-content.active * { visibility: visible; }
+            .tab-content.active {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                border: none;
+                box-shadow: none;
+                padding: 0;
+                animation: none;
+            }
+
+            /* 인쇄 시 불필요한 UI 숨김 */
+            header, .tabs, .btn, .section-desc, .drag-notice, .drag-icon { display: none !important; }
+            
+            /* 2번 탭 인쇄 스타일 */
+            .role-grid { display: block; }
+            .role-card { border: 1px solid #ccc; margin-bottom: 20px; break-inside: avoid; text-align: left; display: flex; flex-direction: column; }
+            .role-header { display: flex; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+            .role-icon { width: 50px; height: 50px; line-height: 50px; font-size: 30px; margin: 0; border: none; box-shadow: none; }
+            .role-title { margin: 0 15px; font-size: 22px; }
+            .actor-badge { margin: 0; font-size: 18px; background: none; color: black; border: 1px solid black; padding: 0; }
+            
+            /* 3번 탭 인쇄 스타일 */
+            .action-line-item { border: none; border-bottom: 1px dashed #ccc; break-inside: avoid; border-radius: 0; padding: 5px 0; margin-bottom: 5px; }
+            .action-line-profile .role-icon { width: 30px; height: 30px; line-height: 30px; font-size: 18px; border: none; }
+            
+            /* 공통 대사 칸 인쇄 스타일 */
+            .script-textarea { border: none !important; background: transparent !important; margin-bottom: 5px; min-height: auto; line-height: 1.5; padding: 0; width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        🌱 내가 바로 강아지똥! 동극 놀이
+    </header>
+
+    <div class="container">
+        <!-- 4개의 탭 메뉴 -->
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('tab-role')">1. 역할 배정</button>
+            <button class="tab-btn" onclick="switchTab('tab-practice')">2. 각자 대본쓰기</button>
+            <button class="tab-btn" onclick="switchTab('tab-action')">3. 대본 실전실</button>
+            <button class="tab-btn" onclick="switchTab('tab-stage')">4. 마법의 무대</button>
+        </div>
+
+        <!-- 1번 탭: 역할 배정 -->
+        <div id="tab-role" class="tab-content active">
+            <div class="section-desc">🎭 배역에 어울리는 친구들의 이름을 적어주세요!</div>
+            <div class="role-grid" id="role-grid-container"></div>
+        </div>
+
+        <!-- 2번 탭: 대본 연습실 (드래그앤드롭 제거됨) -->
+        <div id="tab-practice" class="tab-content">
+            <div class="section-desc">📝 역할별로 대사를 추가하거나 수정해 보세요!</div>
+            <div class="btn-container">
+                <button class="btn btn-print" onclick="printActiveTab()">🖨️ 대본 인쇄하기</button>
+            </div>
+            <div class="role-grid" id="practice-grid-container"></div>
+        </div>
+
+        <!-- 3번 탭: 대본 실전실 (NEW: 순서 조립) -->
+        <div id="tab-action" class="tab-content">
+            <div class="section-desc">🎬 완성된 대사들을 위아래로 끌어다 놓으며 실제 연극 순서를 정해보세요.</div>
+            <div class="drag-notice">💡 꿀팁: 각 대사 맨 앞의 '↕️' 아이콘을 꾹 눌러 위아래로 끌면 순서가 바뀝니다!</div>
+            <div class="btn-container">
+                <button class="btn btn-print" onclick="printActiveTab()">🖨️ 최종 대본 인쇄하기</button>
+            </div>
+            <div class="action-list-container" id="action-list-container">
+                <!-- JS 렌더링 영역 -->
+            </div>
+        </div>
+
+        <!-- 4번 탭: 마법의 무대 -->
+        <div id="tab-stage" class="tab-content">
+            <div class="section-desc">✨ 배경 사진을 올리면 내 모습이 그림책 속에 들어갑니다!</div>
+            
+            <div id="status-msg">카메라 켜기 버튼을 눌러 무대를 준비해주세요.</div>
+
+            <div class="btn-container">
+                <button class="btn btn-camera" id="btn-camera" onclick="startCamera()">📷 카메라 켜기</button>
+                <div class="file-input-wrapper">
+                    <button class="btn btn-upload">🖼️ 배경 사진 변경</button>
+                    <input type="file" id="bg-upload" accept="image/*">
+                </div>
+                <button class="btn btn-record" id="btn-record" onclick="startRecording()">🔴 녹화 시작</button>
+                <button class="btn btn-stop" id="btn-stop" onclick="stopRecording()">⏹️ 녹화 완료</button>
+                <button class="btn btn-download" id="btn-download" onclick="downloadVideo()">💾 영상 다운로드</button>
+            </div>
+
+            <div class="canvas-container">
+                <video id="webcam" autoplay playsinline muted></video>
+                <canvas id="stage-canvas" width="800" height="600"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 고유 ID 생성기 (대사를 식별하고 순서를 유지하기 위함)
+        let lineIdCounter = 0;
+        function getNewId() { return 'line_' + (++lineIdCounter); }
+
+        // 전체 앱 데이터 구조 개편 (각 대사마다 고유 ID 부여)
+        const appData = [
+            { id: 'poo', name: '강아지똥', icon: '💩', actor: '', lines: [
+                {id: getNewId(), text: '난 아무짝에도 쓸모없는 똥이야... 더러운 똥이라고 다들 나를 피해.'}
+            ]},
+            { id: 'clod', name: '흙덩이', icon: '🟤', actor: '', lines: [
+                {id: getNewId(), text: '아니야, 하늘은 쓸데없는 물건은 하나도 만들지 않으셨어.'},
+                {id: getNewId(), text: '너도 꼭 귀하게 쓰일 거야.'}
+            ]},
+            { id: 'sparrow', name: '참새', icon: '🐦', actor: '', lines: [
+                {id: getNewId(), text: '짹짹! 에그, 더러워! 냄새나는 똥이잖아!'}
+            ]},
+            { id: 'hen', name: '엄마 닭', icon: '🐔', actor: '', lines: [
+                {id: getNewId(), text: '우리 병아리들이 먹을 만한 게 있을까? 에이, 찌꺼기뿐이네.'}
+            ]},
+            { id: 'dandelion', name: '민들레 싹', icon: '🌻', actor: '', lines: [
+                {id: getNewId(), text: '강아지똥아, 네가 나의 거름이 되어 주면 예쁜 꽃을 피울 수 있어!'}
+            ]}
+        ];
+
+        // 3번 탭(실전실)의 대사 순서를 저장하는 배열
+        let scriptSequence = [];
+
+        // 초기 앱 시작 시, 기본 입력된 대사 순서대로 sequence 배열 생성
+        appData.forEach(role => {
+            role.lines.forEach(line => {
+                scriptSequence.push(line.id);
+            });
+        });
+
+        function showStatus(msg, isError = false) {
+            const statusEl = document.getElementById('status-msg');
+            statusEl.innerText = msg;
+            statusEl.style.color = isError ? '#c0392b' : '#27ae60';
+        }
+
+        // 인쇄 로직 (브라우저 지원 이슈 대비 try-catch)
+        function printActiveTab() {
+            try {
+                window.focus();
+                window.print();
+            } catch (e) {
+                alert("인쇄가 지원되지 않는 환경입니다. 화면 캡처를 사용해주세요.");
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            // 탭을 전환할 때마다 UI 최신화
+            renderUI();
+        }
+
+        // ------------------ UI 렌더링 및 데이터 로직 ------------------
+
+        // ID로 특정 대사와 그 대사의 캐릭터 정보 찾기
+        function findLineAndRole(lineId) {
+            for(let rIndex = 0; rIndex < appData.length; rIndex++) {
+                const role = appData[rIndex];
+                const lineObj = role.lines.find(l => l.id === lineId);
+                if (lineObj) {
+                    return { role, line: lineObj };
+                }
+            }
+            return null;
+        }
+
+        function updateActor(index, value) {
+            appData[index].actor = value;
+            // 텍스트를 치는 중에는 화면 전체를 다시 그리지 않습니다. (포커스 유지)
+        }
+
+        function updateLineText(lineId, value) {
+            const found = findLineAndRole(lineId);
+            if (found) {
+                found.line.text = value;
+            }
+        }
+
+        // 2번 탭에서 새로운 대사를 추가할 때
+        function addLine(rIndex) {
+            const newId = getNewId();
+            appData[rIndex].lines.push({ id: newId, text: "" });
+            // 새로 추가된 대사는 실전실(3번 탭) 리스트 맨 끝에 추가됨
+            scriptSequence.push(newId);
+            renderUI();
+        }
+
+        function renderUI() {
+            // --- 1번 및 2번 탭 렌더링 ---
+            const roleContainer = document.getElementById('role-grid-container');
+            const practiceContainer = document.getElementById('practice-grid-container');
+            
+            roleContainer.innerHTML = '';
+            practiceContainer.innerHTML = '';
+
+            appData.forEach((role, rIndex) => {
+                // 1번 탭 
+                const roleCard = document.createElement('div');
+                roleCard.className = 'role-card';
+                roleCard.innerHTML = `
+                    <div class="role-icon">${role.icon}</div>
+                    <div class="role-title">${role.name}</div>
+                    <input type="text" class="actor-input" placeholder="맡은 친구 이름" 
+                           value="${role.actor}" onblur="updateActor(${rIndex}, this.value)">
+                `;
+                roleContainer.appendChild(roleCard);
+
+                // 2번 탭 (드래그앤드롭 없음, 캐릭터별 대사 묶음)
+                const practiceCard = document.createElement('div');
+                practiceCard.className = 'role-card';
+                const actorName = role.actor.trim() === '' ? '배역 미정' : role.actor;
+                
+                let linesHTML = '';
+                role.lines.forEach(line => {
+                    linesHTML += `<div class="script-textarea" contenteditable="true" 
+                                       onblur="updateLineText('${line.id}', this.innerText)">${line.text}</div>`;
+                });
+                
+                practiceCard.innerHTML = `
+                    <div class="role-header">
+                        <div class="role-icon">${role.icon}</div>
+                        <div class="role-title">${role.name}</div>
+                        <div class="actor-badge">${actorName}</div>
+                    </div>
+                    <div class="script-container">
+                        ${linesHTML}
+                    </div>
+                    <button class="btn btn-add" onclick="addLine(${rIndex})">+ 대사 추가</button>
+                `;
+                practiceContainer.appendChild(practiceCard);
+            });
+
+            // --- 3번 탭 (대본 실전실) 렌더링 ---
+            const actionContainer = document.getElementById('action-list-container');
+            actionContainer.innerHTML = '';
+
+            scriptSequence.forEach(lineId => {
+                const found = findLineAndRole(lineId);
+                if (!found) return; // 삭제된 대사 예외 처리
+
+                const { role, line } = found;
+                const actorName = role.actor.trim() === '' ? '배역 미정' : role.actor;
+
+                const item = document.createElement('div');
+                item.className = 'action-line-item';
+                item.setAttribute('data-line-id', lineId);
+                
+                item.innerHTML = `
+                    <div class="drag-icon" title="이곳을 잡아 순서를 이동하세요">↕️</div>
+                    <div class="action-line-profile">
+                        <div class="role-icon">${role.icon}</div>
+                        <div class="actor-badge">${actorName}</div>
+                    </div>
+                    <div class="action-line-text script-textarea" contenteditable="true"
+                         onblur="updateLineText('${line.id}', this.innerText)">${line.text}</div>
+                `;
+
+                // 드래그 앤 드롭 이벤트 설정 (아이콘을 잡았을 때만 이동)
+                const dragHandle = item.querySelector('.drag-icon');
+                dragHandle.addEventListener('mousedown', () => { item.draggable = true; });
+                item.addEventListener('dragend', () => { item.draggable = false; });
+
+                item.addEventListener('dragstart', handleActionDragStart);
+                item.addEventListener('dragover', handleActionDragOver);
+                item.addEventListener('dragenter', handleActionDragEnter);
+                item.addEventListener('dragleave', handleActionDragLeave);
+                item.addEventListener('drop', handleActionDrop);
+
+                actionContainer.appendChild(item);
+            });
+        }
+
+        // --- 3번 탭 드래그 앤 드롭 핸들러 ---
+        let dragSrcActionEl = null;
+
+        function handleActionDragStart(e) {
+            dragSrcActionEl = this;
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+            this.classList.add('dragging');
+        }
+
+        function handleActionDragOver(e) {
+            if (e.preventDefault) e.preventDefault(); 
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleActionDragEnter(e) {
+            this.classList.add('over');
+        }
+
+        function handleActionDragLeave(e) {
+            this.classList.remove('over');
+        }
+
+        function handleActionDrop(e) {
+            if (e.stopPropagation) e.stopPropagation(); 
+            
+            if (dragSrcActionEl !== this) {
+                const container = this.parentNode;
+                const allItems = [...container.querySelectorAll('.action-line-item')];
+                const srcIndex = allItems.indexOf(dragSrcActionEl);
+                const targetIndex = allItems.indexOf(this);
+
+                // 화면에서 위치 교환
+                if (srcIndex < targetIndex) {
+                    container.insertBefore(dragSrcActionEl, this.nextSibling);
+                } else {
+                    container.insertBefore(dragSrcActionEl, this);
+                }
+
+                // 데이터(scriptSequence) 업데이트
+                updateSequenceFromDOM();
+            }
+            this.classList.remove('over');
+            return false;
+        }
+
+        function updateSequenceFromDOM() {
+            const items = document.querySelectorAll('.action-line-item');
+            scriptSequence = Array.from(items).map(item => item.getAttribute('data-line-id'));
+        }
+
+        // 초기 화면 그리기
+        renderUI();
+
+
+        // ------------------ 4번 탭 무대 및 카메라 로직 ------------------
+        const video = document.getElementById('webcam');
+        const canvas = document.getElementById('stage-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let camera = null;
+        let selfieSegmentation = null;
+        let bgImage = null;
+        let audioStream = null;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let videoUrl = null;
+
+        document.getElementById('bg-upload').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = new Image();
+                    img.onload = function() {
+                        bgImage = img;
+                        showStatus("✨ 멋진 배경이 설정되었습니다!", false);
+                    }
+                    img.src = event.target.result;
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+
+        async function startCamera() {
+            if (camera) {
+                showStatus("이미 카메라가 켜져 있습니다.", false);
+                return;
+            }
+
+            document.getElementById('btn-camera').style.display = 'none';
+            showStatus("⏳ 마법의 무대를 준비 중입니다... (10~20초 소요)", false);
+
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            } catch (e) {
+                console.warn("마이크 접근 실패:", e);
+            }
+
+            try {
+                selfieSegmentation = new SelfieSegmentation({locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`;
+                }});
+
+                selfieSegmentation.setOptions({ modelSelection: 1 });
+                selfieSegmentation.onResults(onResults);
+
+                camera = new Camera(video, {
+                    onFrame: async () => { await selfieSegmentation.send({image: video}); },
+                    width: 640,
+                    height: 480
+                });
+
+                camera.start()
+                    .then(() => {
+                        showStatus("✨ 무대 준비 완료! 배경을 올리고 녹화를 시작해 보세요.", false);
+                        document.getElementById('btn-record').style.display = 'inline-flex';
+                    })
+                    .catch(error => {
+                        console.error("카메라 에러:", error);
+                        let errorMsg = "카메라를 켤 수 없습니다. 권한을 확인해주세요.";
+                        const errStr = error.toString().toLowerCase();
+                        if (error.name === 'NotFoundError' || errStr.includes('not found')) {
+                            errorMsg = "카메라 장치를 찾을 수 없습니다.";
+                        } else if (error.name === 'NotAllowedError' || errStr.includes('permission') || errStr.includes('denied')) {
+                            errorMsg = "카메라 접근 권한이 거부되었습니다.";
+                        }
+                        showStatus(errorMsg, true);
+                        document.getElementById('btn-camera').style.display = 'inline-flex';
+                        camera = null; 
+                    });
+
+            } catch (err) {
+                showStatus("무대를 준비하는 중 오류가 발생했습니다.", true);
+            }
+        }
+
+        function onResults(results) {
+            ctx.save();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(results.segmentationMask, 0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'source-in';
+            ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+            ctx.globalCompositeOperation = 'destination-over';
+            
+            if (bgImage) {
+                ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
+            } else {
+                ctx.fillStyle = '#FFFDF7';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = "#D4A373";
+                ctx.font = "30px Jua";
+                ctx.textAlign = "center";
+                ctx.save();
+                ctx.translate(canvas.width, 0);
+                ctx.scale(-1, 1);
+                ctx.fillText("배경 사진 변경 버튼을 눌러보세요!", canvas.width / 2, canvas.height / 2);
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function startRecording() {
+            if (!camera) {
+                showStatus("먼저 카메라를 켜주세요.", true);
+                return;
+            }
+
+            recordedChunks = [];
+            let canvasStream;
+            try { canvasStream = canvas.captureStream(30); } 
+            catch (e) { showStatus("이 브라우저에서는 녹화를 지원하지 않습니다.", true); return; }
+            
+            if (audioStream && audioStream.getAudioTracks().length > 0) {
+                canvasStream.addTrack(audioStream.getAudioTracks()[0]);
+            }
+
+            try { mediaRecorder = new MediaRecorder(canvasStream, { mimeType: 'video/webm' }); } 
+            catch (e) { mediaRecorder = new MediaRecorder(canvasStream); }
+
+            mediaRecorder.ondataavailable = function(e) {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = function() {
+                const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                videoUrl = URL.createObjectURL(blob);
+                document.getElementById('btn-download').style.display = 'inline-flex';
+                showStatus("✨ 녹화가 완료되었습니다! 영상을 다운로드 하세요.", false);
+            };
+
+            mediaRecorder.start();
+            showStatus("🔴 녹화 중입니다... 멋지게 연기해 보세요!", false);
+
+            document.getElementById('btn-record').style.display = 'none';
+            document.getElementById('btn-stop').style.display = 'inline-flex';
+            document.getElementById('btn-download').style.display = 'none';
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                document.getElementById('btn-record').style.display = 'inline-flex';
+                document.getElementById('btn-stop').style.display = 'none';
+                document.getElementById('btn-record').innerHTML = "🔴 다시 녹화하기";
+            }
+        }
+
+        function downloadVideo() {
+            if (videoUrl) {
+                const a = document.createElement('a');
+                a.href = videoUrl;
+                a.download = '강아지똥_마법의무대.webm';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showStatus("영상이 저장되었습니다!", false);
+            }
+        }
+    </script>
+</body>
+</html>
